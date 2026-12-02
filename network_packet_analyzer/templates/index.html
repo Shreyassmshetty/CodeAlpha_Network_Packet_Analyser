@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Network Packet Analyzer — CodeAlpha Cyber Security</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">Network Packet Analyzer</div>
+      <div class="topbar-meta">
+        <span>CodeAlpha Cyber Security Internship</span>
+        <span aria-hidden="true">·</span>
+        <span>Python + Scapy + Flask</span>
+        <span aria-hidden="true">·</span>
+        <span id="captureStateText" class="state-label">Idle</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="exportBtn" class="btn btn-secondary" type="button">Export CSV</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="notice-bar" aria-label="Authorization and privacy notice">
+        <strong>Authorized Use &amp; Privacy Notice:</strong>
+        Capture network traffic only on interfaces and networks where you have explicit authorization.
+        This analyzer inspects header metadata only (IPs, ports, protocols, lengths, and timestamps)
+        and does not record payload bodies, credentials, or cookies.
+      </section>
+
+      <section id="errorBanner" class="error-banner hidden" role="alert">
+        <div class="error-header">
+          <strong id="errorTitle">Capture Error</strong>
+          <button id="dismissErrorBtn" class="btn-link" type="button">Dismiss</button>
+        </div>
+        <p id="errorMessage"></p>
+        <p id="errorRemediation" class="error-remediation"></p>
+      </section>
+
+      <section class="control-panel" aria-label="Capture controls">
+        <div class="control-group">
+          <label for="interfaceSelect">Network Interface</label>
+          <div class="interface-row">
+            <select id="interfaceSelect" aria-label="Select network interface">
+              <option value="">Loading interfaces...</option>
+            </select>
+            <button id="refreshIfacesBtn" class="btn btn-ghost" type="button">Refresh</button>
+          </div>
+        </div>
+
+        <div class="control-buttons">
+          <button id="startBtn" class="btn btn-primary" type="button">Start Capture</button>
+          <button id="stopBtn" class="btn btn-danger" type="button" disabled>Stop Capture</button>
+          <button id="clearBtn" class="btn btn-ghost" type="button">Clear Table</button>
+        </div>
+      </section>
+
+      <section class="stats-grid" aria-label="Packet statistics">
+        <article class="stat-card">
+          <span class="stat-label">Total Captured</span>
+          <strong id="statTotal" class="stat-value mono">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">TCP Packets</span>
+          <strong id="statTcp" class="stat-value mono proto-tcp">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">UDP Packets</span>
+          <strong id="statUdp" class="stat-value mono proto-udp">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">ICMP Packets</span>
+          <strong id="statIcmp" class="stat-value mono proto-icmp">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">DNS / HTTP</span>
+          <strong id="statApp" class="stat-value mono proto-dns">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Other Protocols</span>
+          <strong id="statOther" class="stat-value mono">0</strong>
+        </article>
+      </section>
+
+      <section class="filter-bar" aria-label="Packet filters">
+        <div class="protocol-tabs" role="group" aria-label="Filter by protocol">
+          <button class="proto-tab active" data-protocol="ALL" type="button">All</button>
+          <button class="proto-tab" data-protocol="TCP" type="button">TCP</button>
+          <button class="proto-tab" data-protocol="UDP" type="button">UDP</button>
+          <button class="proto-tab" data-protocol="ICMP" type="button">ICMP</button>
+          <button class="proto-tab" data-protocol="DNS" type="button">DNS</button>
+          <button class="proto-tab" data-protocol="HTTP" type="button">HTTP</button>
+          <button class="proto-tab" data-protocol="OTHER" type="button">Other</button>
+        </div>
+
+        <div class="ip-filters">
+          <input
+            id="srcIpInput"
+            type="text"
+            placeholder="Filter Source IP (e.g. 192.168.1)"
+            aria-label="Filter by Source IP"
+          />
+          <input
+            id="dstIpInput"
+            type="text"
+            placeholder="Filter Destination IP (e.g. 8.8.8.8)"
+            aria-label="Filter by Destination IP"
+          />
+          <button id="resetFiltersBtn" class="btn btn-ghost" type="button">Reset Filters</button>
+        </div>
+      </section>
+
+      <section class="table-section" aria-label="Captured packets table">
+        <div class="table-header-row">
+          <h2>Captured Packet Stream</h2>
+          <span id="tableCountMeta" class="muted mono">0 packets displayed</span>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="packet-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Timestamp (UTC)</th>
+                <th>Protocol</th>
+                <th>Source IP</th>
+                <th>Src Port</th>
+                <th>Destination IP</th>
+                <th>Dst Port</th>
+                <th class="num-col">Size (B)</th>
+                <th>Packet Summary</th>
+              </tr>
+            </thead>
+            <tbody id="packetTableBody">
+              <tr class="empty-row">
+                <td colspan="9">
+                  No packets captured yet. Select an authorized network interface and click Start Capture.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Network Packet Analyzer",
+  "description": "CodeAlpha Cyber Security Internship project — Python, Scapy, and Flask network packet analyzer with live capture, protocol inspection, filtering, and CSV export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
